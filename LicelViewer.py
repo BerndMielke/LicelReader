@@ -93,6 +93,20 @@ class App(tk.Tk):
         mean = np.median(y[base_start:base_end])
         self.axes.set_ylim(float(mean + 5 * (np.min(y[base_start:base_end] - mean))),float(mean + 5*(np.max(y[base_start:base_end])  -mean)))
         self.figure_canvas.draw()
+    def t0zoom(self, event):
+        ds = self.varline.current()
+        if ds < 0 :
+            self.varline.current(0)
+            ds = 0
+        x = self.file.dataSet[ds].x_axis_m()
+        y = self.file.dataSet[ds].physData
+        if self.file.dataSet[ds].dataType == 0 :
+            y = 1000 * self.file.dataSet[ds].physData
+        start_idx = 0
+        end_idx = min(len(x) - 1, 200)
+        self.axes.set_ylim(np.min(y[start_idx:end_idx]), np.max(y[start_idx:end_idx]))
+        self.axes.set_xlim(x[start_idx], x[end_idx])
+        self.figure_canvas.draw()
     def DreieckZoom(self):
         ds = self.varline.current()
         if ds < 0 :
@@ -158,6 +172,10 @@ class App(tk.Tk):
     def nextFile(self,event):
         head_tail = os.path.split(os.path.abspath(self.filename))
         dir_content = os.listdir(head_tail[0])
+        # this list should contain only files that have format one or two letters 
+        # year 2 digits month as a hex day 2 digits hours 2 digits a dot 
+        # minutes 2 dig sec 2 dig ms the most signficant  2 digits 
+        # a2652214.001769
         index = dir_content.index(head_tail[1])
         if  (index >= 0) and (index < len(dir_content) - 1):
             self.filename = os.path.join(head_tail[0], dir_content[index + 1])
@@ -165,6 +183,7 @@ class App(tk.Tk):
     def prevFile(self,event):
         head_tail = os.path.split(os.path.abspath(self.filename))
         dir_content = os.listdir(head_tail[0])
+        # see nextFile above
         index = dir_content.index(head_tail[1])
         if  index >= 1 :
             self.filename = os.path.join(head_tail[0], dir_content[index - 1])
@@ -222,6 +241,7 @@ class App(tk.Tk):
         self.bind('<Left>', lambda event : self.prevFile(event))
         self.bind('<b>', lambda event : self.baseline())
         self.bind('<d>', lambda event : self.DreieckZoom())
+        self.bind('<t>', lambda event : self.t0zoom(event))
         print(sys.argv)
         if len(sys.argv) > 1:
             self.filename = sys.argv[1]
