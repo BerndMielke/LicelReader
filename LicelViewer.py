@@ -93,7 +93,7 @@ class App(tk.Tk):
         mean = np.median(y[base_start:base_end])
         self.axes.set_ylim(float(mean + 5 * (np.min(y[base_start:base_end] - mean))),float(mean + 5*(np.max(y[base_start:base_end])  -mean)))
         self.figure_canvas.draw()
-    def t0zoom(self, event):
+    def t0zoom(self):
         ds = self.varline.current()
         if ds < 0 :
             self.varline.current(0)
