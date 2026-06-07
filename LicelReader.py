@@ -217,7 +217,7 @@ class LicelFileReader:
         # Use a regex so that Location may contain spaces.
         # The fixed-format fields (two date+time pairs, then numeric fields) anchor the match.
         _fl_re = re.match(
-            r'^(.*?)\s+'
+            r'^(.*?)\s*'
             r'(\d{2}/\d{2}/\d{4})\s+(\d{2}:\d{2}:\d{2})\s+'
             r'(\d{2}/\d{2}/\d{4})\s+(\d{2}:\d{2}:\d{2})\s+'
             r'(\d+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)'
