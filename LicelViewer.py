@@ -241,7 +241,7 @@ class App(tk.Tk):
         self.bind('<Left>', lambda event : self.prevFile(event))
         self.bind('<b>', lambda event : self.baseline())
         self.bind('<d>', lambda event : self.DreieckZoom())
-        self.bind('<t>', lambda event : self.t0zoom(event))
+        self.bind('<t>', lambda event : self.t0zoom())
         print(sys.argv)
         if len(sys.argv) > 1:
             self.filename = sys.argv[1]
