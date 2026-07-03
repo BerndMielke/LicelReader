@@ -16,6 +16,7 @@ matplotlib.use('TkAgg')
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.backends._backend_tk import NavigationToolbar2Tk
+from matplotlib.ticker import FuncFormatter, ScalarFormatter
 
 axes = None
 figure = None
@@ -29,17 +30,35 @@ file = None
 
     
 class App(tk.Tk):
-    
+
+    def _get_plot_data(self, ds_index):
+        ds = self.file.dataSet[ds_index]
+        if self.raw_mode:
+            x = np.arange(ds.numBins, dtype=np.float64)
+            y = ds.rawData.astype(np.float64)
+            xlabel = 'bins'
+            ylabel = 'LSB' if ds.dataType in (0, 2) else 'counts'
+        else:
+            x = ds.x_axis_m()
+            y = ds.physData.copy()
+            if ds.dataType == 0:
+                y = 1000 * y
+            xlabel = 'm'
+            if ds.dataType == 0:
+                ylabel = 'mV'
+            elif ds.dataType == 1:
+                ylabel = 'MHz'
+            else:
+                ylabel = 'AU'
+        return x, y, xlabel, ylabel
+
     def draw_Data(self):
- 
+
         ds = self.varline.current()
         if ds < 0 :
             self.varline.current(0)
-            ds = 0 
-        x = self.file.dataSet[ds].x_axis_m()
-        y = self.file.dataSet[ds].physData
-        if self.file.dataSet[ds].dataType == 0 :
-            y = 1000 * self.file.dataSet[ds].physData
+            ds = 0
+        x, y, xlabel, ylabel = self._get_plot_data(ds)
         if self.line1 == None :
             self.line1, = self.axes.plot(x,y)
         else :
@@ -58,37 +77,32 @@ class App(tk.Tk):
             self.ovf_markers.set_visible(False)
 
         ymin = np.min(y)
-        ymax =  np.max(y) + 0.02 * (np.max(y) - np.min(y))    
+        ymax =  np.max(y) + 0.02 * (np.max(y) - np.min(y))
         self.axes.set_ylim(ymin, ymax)
-        self.axes.ticklabel_format(axis='y', style='plain', useOffset=False)
+        if self.raw_mode:
+            self.axes.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f'0x{int(v):X}'))
+        else:
+            self.axes.yaxis.set_major_formatter(ScalarFormatter())
+            self.axes.ticklabel_format(axis='y', style='plain', useOffset=False)
         self.axes.set_xlim(np.min(x), np.max(x))
         L = self.axes.legend([self.line1], [self.file.dataSet[ds].getDescString()])
         plt.setp(L.texts, family='Consolas')
         self.axes.set_title(self.filename)
-        #if (file.dataSet[ds]) :
-        if self.file.dataSet[ds].dataType == 0 :
-            self.axes.set_ylabel('mV')
-        elif self.file.dataSet[ds].dataType == 1 :
-            self.axes.set_ylabel('MHz')
-        else :             
-            self.axes.set_ylabel('AU')
-        self.axes.set_xlabel('m')
+        self.axes.set_ylabel(ylabel)
+        self.axes.set_xlabel(xlabel)
         self.figure_canvas.draw()
     def baseline(self):
         ds = self.varline.current()
         if ds < 0 :
             self.varline.current(0)
-            ds = 0 
-        y = self.file.dataSet[ds].physData
-        if self.file.dataSet[ds].dataType == 0 :
-            y = 1000 * self.file.dataSet[ds].physData
+            ds = 0
+        _, y, _, _ = self._get_plot_data(ds)
         if self.file.dataSet[ds].dataType == 0 or self.file.dataSet[ds].dataType == 1 :
             base_start = -1000
             base_end = -1
         else:
             base_start = 0
             base_end = 100
-        
 
         mean = np.median(y[base_start:base_end])
         self.axes.set_ylim(float(mean + 5 * (np.min(y[base_start:base_end] - mean))),float(mean + 5*(np.max(y[base_start:base_end])  -mean)))
@@ -98,10 +112,7 @@ class App(tk.Tk):
         if ds < 0 :
             self.varline.current(0)
             ds = 0
-        x = self.file.dataSet[ds].x_axis_m()
-        y = self.file.dataSet[ds].physData
-        if self.file.dataSet[ds].dataType == 0 :
-            y = 1000 * self.file.dataSet[ds].physData
+        x, y, _, _ = self._get_plot_data(ds)
         start_idx = 0
         end_idx = min(len(x) - 1, 200)
         self.axes.set_ylim(np.min(y[start_idx:end_idx]), np.max(y[start_idx:end_idx]))
@@ -112,14 +123,16 @@ class App(tk.Tk):
         if ds < 0 :
             self.varline.current(0)
             ds = 0
-        y = self.file.dataSet[ds].physData
-        if self.file.dataSet[ds].dataType == 0 :
-            y = 1000 * self.file.dataSet[ds].physData
+        x, y, _, _ = self._get_plot_data(ds)
         start_idx = 400
         end_idx = 600
         self.axes.set_ylim(y[end_idx], y[start_idx])
-        self.axes.set_xlim(self.file.dataSet[ds].x_axis_m()[start_idx], self.file.dataSet[ds].x_axis_m()[end_idx])
+        self.axes.set_xlim(x[start_idx], x[end_idx])
         self.figure_canvas.draw()
+    def toggle_raw(self):
+        self.raw_mode = not self.raw_mode
+        if hasattr(self, 'file'):
+            self.draw_Data()
     def openDataFile(self):
         self.file = LicelFileReader(self.filename)
         self.varline['values'] = self.file.shortDescr
@@ -226,6 +239,7 @@ class App(tk.Tk):
         toolbar.config(takefocus=0)
         self.line1 = None
         self.ovf_markers = None
+        self.raw_mode = False
         self.varline = ttk.Combobox(self, width = 20, state="readonly") 
         self.varline.grid(column = 0, row = 1, sticky=tk.W, padx=5, pady=5) 
         self.varline['values'] = ['']
@@ -242,6 +256,7 @@ class App(tk.Tk):
         self.bind('<b>', lambda event : self.baseline())
         self.bind('<d>', lambda event : self.DreieckZoom())
         self.bind('<t>', lambda event : self.t0zoom())
+        self.bind('<r>', lambda event : self.toggle_raw())
         print(sys.argv)
         if len(sys.argv) > 1:
             self.filename = sys.argv[1]
