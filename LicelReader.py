@@ -222,7 +222,7 @@ class LicelFileReader:
             r'(\d{2}/\d{2}/\d{4})\s+(\d{2}:\d{2}:\d{2})\s+'
             r'(\d+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+([\d.]+)'
             r'(?:\s+([\d.]+))?'
-            r'\s*$',
+            r'.*$',
             self.firstline.strip()
         )
         if not _fl_re:
