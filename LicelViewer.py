@@ -105,6 +105,10 @@ class App(tk.Tk):
             base_end = 100
 
         mean = np.median(y[base_start:base_end])
+        if (mean > np.median(y[0:100])) :
+            base_start = 0
+            base_end = 100
+            mean =  np.median(y[base_start:base_end])
         self.axes.set_ylim(float(mean + 5 * (np.min(y[base_start:base_end] - mean))),float(mean + 5*(np.max(y[base_start:base_end])  -mean)))
         self.figure_canvas.draw()
     def t0zoom(self):
