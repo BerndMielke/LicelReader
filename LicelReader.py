@@ -155,11 +155,11 @@ class dataSet:
         return desc
 
     def getShortDescr(self) -> str:
+        spl = re.split('(?<=\\D)(?=\\d)|(?<=\\d)(?=\\D)', self.descriptor)
         if self.wavelength > 0:
             desc = f"{self.wavelength} nm "
         else:
-            spl = re.split('(?<=\\D)(?=\\d)|(?<=\\d)(?=\\D)', self.descriptor)
-            desc = f"TR{spl[-1]} " if spl else self.descriptor
+            desc = f"TR{spl[-1]} "
         match self.dataType:
             case 0:
                 desc += "A"
@@ -170,7 +170,7 @@ class dataSet:
             case 3:
                 desc += "PCSQR"
             case 4:
-                desc = f"PM{spl[-1]} " if spl else self.descriptor
+                desc = f"PM{spl[-1]} "
             case 5:
                 desc = "OVF"
             case _:

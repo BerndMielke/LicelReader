@@ -76,15 +76,17 @@ class App(tk.Tk):
         elif self.ovf_markers is not None :
             self.ovf_markers.set_visible(False)
 
-        ymin = np.min(y)
-        ymax =  np.max(y) + 0.02 * (np.max(y) - np.min(y))
-        self.axes.set_ylim(ymin, ymax)
+        # datasets without bins (e.g. powermeter) have nothing to scale to
+        if y.size > 0:
+            ymin = np.min(y)
+            ymax =  np.max(y) + 0.02 * (np.max(y) - np.min(y))
+            self.axes.set_ylim(ymin, ymax)
+            self.axes.set_xlim(np.min(x), np.max(x))
         if self.raw_mode:
             self.axes.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f'0x{int(v):X}'))
         else:
             self.axes.yaxis.set_major_formatter(ScalarFormatter())
             self.axes.ticklabel_format(axis='y', style='plain', useOffset=False)
-        self.axes.set_xlim(np.min(x), np.max(x))
         L = self.axes.legend([self.line1], [self.file.dataSet[ds].getDescString()])
         plt.setp(L.texts, family='Consolas')
         self.axes.set_title(self.filename)
@@ -97,6 +99,8 @@ class App(tk.Tk):
             self.varline.current(0)
             ds = 0
         _, y, _, _ = self._get_plot_data(ds)
+        if y.size == 0:
+            return
         if self.file.dataSet[ds].dataType == 0 or self.file.dataSet[ds].dataType == 1 :
             base_start = -1000
             base_end = -1
@@ -117,6 +121,8 @@ class App(tk.Tk):
             self.varline.current(0)
             ds = 0
         x, y, _, _ = self._get_plot_data(ds)
+        if y.size == 0:
+            return
         start_idx = 0
         end_idx = min(len(x) - 1, 200)
         self.axes.set_ylim(np.min(y[start_idx:end_idx]), np.max(y[start_idx:end_idx]))
@@ -130,6 +136,8 @@ class App(tk.Tk):
         x, y, _, _ = self._get_plot_data(ds)
         start_idx = 400
         end_idx = 600
+        if y.size <= end_idx:
+            return
         self.axes.set_ylim(y[end_idx], y[start_idx])
         self.axes.set_xlim(x[start_idx], x[end_idx])
         self.figure_canvas.draw()
