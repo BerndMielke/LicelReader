@@ -194,25 +194,29 @@ class App(tk.Tk):
              ds = len(self.varline['values']) - 1
          self.varline.current(ds)
          self.draw_Data()
+    def _step_file(self, step):
+        # move to the next (step = 1) or previous (step = -1) correct file,
+        # stay on the current one if there is none. Correct means readable as a
+        # Licel file with the first header line naming the file itself
+        head, tail = os.path.split(os.path.abspath(self.filename))
+        dir_content = os.listdir(head)
+        index = dir_content.index(tail) + step
+        while 0 <= index < len(dir_content):
+            name = dir_content[index]
+            path = os.path.join(head, name)
+            try:
+                header_name = LicelFileReader(path).GlobalInfo.filename
+            except Exception:
+                header_name = ''
+            if header_name.lower() == name.lower():
+                self.filename = path
+                break
+            index += step
+        self.openDataFile()
     def nextFile(self,event):
-        head_tail = os.path.split(os.path.abspath(self.filename))
-        dir_content = os.listdir(head_tail[0])
-        # this list should contain only files that have format one or two letters 
-        # year 2 digits month as a hex day 2 digits hours 2 digits a dot 
-        # minutes 2 dig sec 2 dig ms the most signficant  2 digits 
-        # a2652214.001769
-        index = dir_content.index(head_tail[1])
-        if  (index >= 0) and (index < len(dir_content) - 1):
-            self.filename = os.path.join(head_tail[0], dir_content[index + 1])
-        self.openDataFile()
+        self._step_file(1)
     def prevFile(self,event):
-        head_tail = os.path.split(os.path.abspath(self.filename))
-        dir_content = os.listdir(head_tail[0])
-        # see nextFile above
-        index = dir_content.index(head_tail[1])
-        if  index >= 1 :
-            self.filename = os.path.join(head_tail[0], dir_content[index - 1])
-        self.openDataFile()
+        self._step_file(-1)
 
     def __init__(self):
         super().__init__()
